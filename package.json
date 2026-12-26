@@ -8,6 +8,9 @@
     "start": "node server.js"
   },
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "author": "",
   "license": "MIT",
   "dependencies": {
