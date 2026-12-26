@@ -1,21 +1,41 @@
-import mongoose  from 'mongoose'
+import mongoose from 'mongoose';
 
-const mongouri='mongodb+srv://monamak426:MGxdusgeVrZdHxoH@database.umouihz.mongodb.net/meetdatabase?retryWrites=true&w=majority&appName=database'
+const mongouri =
+  process.env.MONGODB_URI ||
+  'mongodb+srv://monamak426:MGxdusgeVrZdHxoH@database.umouihz.mongodb.net/meetdatabase?retryWrites=true&w=majority&appName=database';
 
-// const mongouri="mongodb+srv://kha9647:Pde8cK7X6syC2No3@cluster0.8da30na.mongodb.net/testdatabase?retryWrites=true&w=majority&appName=Cluster0"
-
-// const mongouri="mongodb+srv://kha9647:Pde8cK7X6syC2No3@cluster0.pgpstkd.mongodb.net/smsdatabase?retryWrites=true&w=majority&appName=Cluster0"
- 
-const connectDB = () => {
-
-    mongoose.connect(mongouri
-    ).then((result) => {
-        console.log('mongo connected');
-    })
-        .catch((err) => { console.log(err) });
+let cached = globalThis.__mongooseCache;
+if (!cached) {
+  cached = globalThis.__mongooseCache = { conn: null, promise: null };
 }
 
-export default connectDB
+/**
+ * Connect to MongoDB with connection caching for serverless environments.
+ */
+const connectDB = async () => {
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
+  }
+
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(mongouri)
+      .then((mongooseInstance) => {
+        console.log('mongo connected');
+        return mongooseInstance;
+      })
+      .catch((err) => {
+        cached.promise = null;
+        console.error('mongo connection error:', err);
+        throw err;
+      });
+  }
+
+  cached.conn = await cached.promise;
+  return cached.conn;
+};
+
+export default connectDB;
 
 
 
